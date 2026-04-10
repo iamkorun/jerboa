@@ -10,8 +10,6 @@ from jerboa.converter import (
     convert,
     detect_format_from_content,
     detect_format_from_extension,
-    read_ndjson_streaming,
-    write_ndjson_streaming,
 )
 
 
@@ -62,15 +60,6 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         print(f"jerboa: error: {exc}", file=sys.stderr)
         return 1
-
-    # Streaming path: NDJSON → NDJSON (passthrough) or NDJSON large input
-    if from_format == "ndjson" and args.to_format == "ndjson" and args.file is None:
-        # Stream stdin directly
-        for line in sys.stdin:
-            line = line.strip()
-            if line:
-                sys.stdout.write(line + "\n")
-        return 0
 
     try:
         output = convert(content, from_format, args.to_format)

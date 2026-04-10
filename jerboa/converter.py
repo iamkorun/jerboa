@@ -231,7 +231,7 @@ def _ensure_records(data: Any) -> list[dict[str, Any]]:
         if all(isinstance(v, dict) for v in data.values()):
             # Dict of dicts — flatten to list with key as id
             return [{"_key": k, **v} for k, v in data.items()]
-        return [data]
+        return [_flatten_dict(data)]
     if isinstance(data, list):
         result = []
         for item in data:

@@ -73,6 +73,14 @@ class TestCLIWithStdin:
         result = _run_jerboa_stdin('{"a": 1}\n{"a": 2}\n', ["--to", "json"])
         assert result.returncode == 0
 
+    def test_pipe_ndjson_to_ndjson(self):
+        result = _run_jerboa_stdin(
+            '{"a": 1}\n{"a": 2}\n', ["--from", "ndjson", "--to", "ndjson"]
+        )
+        assert result.returncode == 0
+        lines = result.stdout.strip().splitlines()
+        assert len(lines) == 2
+
     def test_pipe_toml_to_json(self):
         result = _run_jerboa_stdin(
             'name = "jerboa"\nversion = 1\n', ["--from", "toml", "--to", "json"]

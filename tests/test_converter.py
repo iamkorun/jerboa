@@ -234,6 +234,16 @@ class TestConvert:
         result = convert('[{"a": {"b": 1}}]', "json", "csv")
         assert "a.b" in result
 
+    def test_nested_single_dict_to_csv_flattens(self):
+        result = convert('{"name": "test", "nested": {"a": 1, "b": 2}}', "json", "csv")
+        assert "nested.a" in result
+        assert "nested.b" in result
+
+    def test_ndjson_to_ndjson(self):
+        result = convert('{"a": 1}\n{"a": 2}\n', "ndjson", "ndjson")
+        lines = result.strip().splitlines()
+        assert len(lines) == 2
+
     def test_csv_roundtrip(self):
         original = "name,age\nAlice,30\nBob,25\n"
         result = convert(convert(original, "csv", "json"), "json", "csv")
