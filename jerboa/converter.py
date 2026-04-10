@@ -42,26 +42,28 @@ def detect_format_from_extension(filename: str) -> str | None:
 def detect_format_from_content(content: str) -> str:
     """Best-effort format detection from content."""
     stripped = content.lstrip()
+    lines = stripped.splitlines()
+
+    # NDJSON: multiple lines each starting with {
+    if len(lines) > 1 and all(l.lstrip().startswith("{") for l in lines[:5] if l.strip()):
+        return "ndjson"
+
+    # JSON: starts with { or [ (but [word] is TOML section)
+    if stripped.startswith("{"):
+        return "json"
+    if stripped.startswith("[") and not _looks_like_toml(stripped):
+        return "json"
 
     # TOML: key = value at top level
     if _looks_like_toml(stripped):
         return "toml"
-
-    # JSON: starts with { or [
-    if stripped.startswith(("{", "[")):
-        return "json"
-
-    # NDJSON: multiple lines each starting with {
-    lines = stripped.splitlines()
-    if len(lines) > 1 and all(l.lstrip().startswith("{") for l in lines[:5] if l.strip()):
-        return "ndjson"
 
     # YAML: contains --- or key: value patterns
     if stripped.startswith("---") or _looks_like_yaml(stripped):
         return "yaml"
 
     # CSV/TSV heuristic
-    if "\t" in lines[0] if lines else "":
+    if "\t" in (lines[0] if lines else ""):
         return "tsv"
 
     return "csv"
@@ -69,11 +71,14 @@ def detect_format_from_content(content: str) -> str:
 
 def _looks_like_toml(text: str) -> bool:
     """Check if text looks like TOML."""
+    import re
+
     for line in text.splitlines()[:10]:
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith("["):
+        # TOML section headers look like [word] not [{ (JSON)
+        if re.match(r"\[[\w\-\".]+\]", line):
             return True
         if "=" in line and not line.startswith("-"):
             return True
@@ -238,9 +243,9 @@ def _ensure_records(data: Any) -> list[dict[str, Any]]:
     return [{"value": data}]
 
 
-def _flatten_dict(d: dict[str, Any], prefix: str = "") -> dict[str, str]:
+def _flatten_dict(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
     """Flatten nested dict into dot-notation keys for tabular output."""
-    items: dict[str, str] = {}
+    items: dict[str, Any] = {}
     for k, v in d.items():
         key = f"{prefix}{k}" if not prefix else f"{prefix}.{k}"
         if isinstance(v, dict):
@@ -248,7 +253,7 @@ def _flatten_dict(d: dict[str, Any], prefix: str = "") -> dict[str, str]:
         elif isinstance(v, list):
             items[key] = json.dumps(v)
         else:
-            items[key] = str(v) if v is not None else ""
+            items[key] = v
     return items
 
 
